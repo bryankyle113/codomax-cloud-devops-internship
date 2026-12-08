@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: cloudpulse-db
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - cloudpulse-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cloudpulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    container_name: cloudpulse-web
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - cloudpulse-net
+
+volumes:
+  pgdata:
+
+networks:
+  cloudpulse-net:
+    driver: bridge
